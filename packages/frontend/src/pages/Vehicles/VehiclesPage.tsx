@@ -5,11 +5,13 @@ import { DataTable, EmptyState } from '@/components/shared'
 import { Button, cn, FilterSelect, Spinner } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { useDepots, useFleetCounts, useVehicleDocuments, useVehicles } from './api'
+import { useDepots } from '@/features/depots'
+import { DocumentsDrawer } from '@/features/documents/DocumentsDrawer'
+import { useOwnerDocuments } from '@/features/documents/api'
+import { documentHealth } from '@/features/documents/expiry'
+import { useFleetCounts, useVehicles } from './api'
 import { vehicleColumns } from './columns'
 import { DecommissionDialog } from './DecommissionDialog'
-import { DocumentsDrawer } from './DocumentsDrawer'
-import { documentHealth } from './documents'
 import { FleetStats } from './FleetStats'
 import { hasActiveFilters, readFilters, writeFilters, type VehicleFilters } from './filters'
 import { VehicleFormDrawer } from './VehicleFormDrawer'
@@ -57,7 +59,7 @@ export function VehiclesPage() {
   const fleet = useFleetCounts(filters.depotId)
   const vehicles = list.data?.vehicles
   const vehicleIds = useMemo(() => (vehicles ?? []).map((v) => v.id), [vehicles])
-  const docs = useVehicleDocuments(vehicleIds, canReadDocs)
+  const docs = useOwnerDocuments('vehicle', vehicleIds, canReadDocs)
   const health = useMemo(() => documentHealth(docs.data ?? []), [docs.data])
   const depotMap = useMemo(() => new Map((depots.data ?? []).map((d) => [d.id, d])), [depots.data])
 
@@ -300,7 +302,7 @@ export function VehiclesPage() {
       />
       <DecommissionDialog vehicle={decommissioning} onClose={() => setDecommissioning(null)} />
       <DocumentsDrawer
-        vehicle={docsFor}
+        owner={docsFor && { type: 'vehicle', id: docsFor.id, label: docsFor.registration_number }}
         documents={docs.data ?? []}
         isLoading={docs.isPending}
         onClose={() => {
